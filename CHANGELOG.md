@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `CronJobCountAggregator`: a `job_code`/`status` pair that no longer has rows in `cron_schedule` kept its last count, because the aggregator only wrote the pairs its `GROUP BY` returned. A job that had finished still showed as `running`, and a failed run removed by the cron history cleanup still showed as `error`, so alerts on `magento_cronjob_count_total` never cleared. Those series are now set back to `0`, as the order and product type aggregators already do. Series that are already `0` are not written again.
+
+### Upgrade notes
+
+- `CronJobCountAggregator` takes two more optional constructor arguments (`MetricRepositoryInterface`, `SearchCriteriaBuilder`), so run `bin/magento setup:di:compile` after updating.
+
 ## [4.4.2] - 2026-11-25
 
 ### Fixed
