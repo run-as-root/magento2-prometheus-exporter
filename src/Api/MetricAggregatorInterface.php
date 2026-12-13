@@ -10,8 +10,6 @@ interface MetricAggregatorInterface
      * The aggregate function is responsible for collecting data and update the metric records. You can just
      * use the \RunAsRoot\PrometheusExporter\Service\UpdateMetricService to update a new
      * metric record in the database.
-     *
-     * @return bool
      */
     public function aggregate(): bool;
 
@@ -21,19 +19,15 @@ interface MetricAggregatorInterface
      * information about naming conventions.
      *
      * @see https://prometheus.io/docs/practices/naming/
-     *
-     * @return string
      */
     public function getCode(): string;
 
     /**
-     * Prometheus expects a metric description called HELP. HELP lines may contain any sequence
-     * of UTF-8 characters (after the metric name), but the backslash and the line feed
-     * characters have to be escaped as \\ and \n, respectively.
+     * Return the raw UTF-8 description for the Prometheus HELP line.
+     *
+     * The renderer escapes backslashes and line feeds.
      *
      * @see https://prometheus.io/docs/instrumenting/exposition_formats/
-     *
-     * @return string
      */
     public function getHelp(): string;
 
@@ -43,8 +37,6 @@ interface MetricAggregatorInterface
      * gauge, counter, summary, histogram, untyped.
      *
      * @see https://prometheus.io/docs/concepts/metric_types/
-     *
-     * @return string
      */
     public function getType(): string;
 }

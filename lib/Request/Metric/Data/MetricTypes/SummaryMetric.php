@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 /**
  * @copyright see PROJECT_LICENSE.txt
@@ -10,17 +11,18 @@ namespace RunAsRoot\NewRelicApi\Request\Metric\Data\MetricTypes;
 
 use RunAsRoot\NewRelicApi\Request\Metric\Data\AbstractMetric;
 use RunAsRoot\NewRelicApi\Request\Metric\Data\MetricTypes\Value\SummaryMetricValue;
-use Symfony\Component\Serializer\Annotation\SerializedName;
 
 class SummaryMetric extends AbstractMetric
 {
     private const METRIC_TYPE = 'summary';
 
-    /**
-     * @SerializedName("interval.ms")
-     */
     private int $intervalMs;
     private SummaryMetricValue $value;
+
+    public function jsonSerialize(): array
+    {
+        return parent::jsonSerialize() + ['value' => $this->getValue(), 'interval.ms' => $this->getIntervalMs()];
+    }
 
     public function getIntervalMs(): int
     {

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -7,14 +8,18 @@ declare(strict_types=1);
 
 namespace RunAsRoot\NewRelicApi\Request\Metric;
 
-use RunAsRoot\NewRelicApi\Request\Metric\Data\Metric;
 use RunAsRoot\NewRelicApi\Request\Metric\Data\MetricInterface;
 use RunAsRoot\NewRelicApi\Request\RequestInterface;
 
-class MetricPostRequest implements RequestInterface
+class MetricPostRequest implements RequestInterface, \JsonSerializable
 {
-    /** @var MetricInterface[]  */
-    private array $metrics;
+    /** @var MetricInterface[] */
+    private array $metrics = [];
+
+    public function jsonSerialize(): array
+    {
+        return ['metrics' => array_values($this->metrics)];
+    }
 
     public function getMetrics(): array
     {

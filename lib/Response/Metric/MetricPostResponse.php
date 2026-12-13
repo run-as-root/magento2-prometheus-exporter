@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 /**
  * Copyright © Visionet Systems, Inc. All rights reserved.
@@ -10,7 +11,7 @@ use RunAsRoot\NewRelicApi\Response\AbstractResponse;
 
 class MetricPostResponse extends AbstractResponse
 {
-    private string $requestId;
+    private string $requestId = '';
 
     public function getRequestId(): string
     {
