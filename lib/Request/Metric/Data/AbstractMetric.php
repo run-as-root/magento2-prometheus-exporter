@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -7,13 +8,27 @@ declare(strict_types=1);
 
 namespace RunAsRoot\NewRelicApi\Request\Metric\Data;
 
-abstract class AbstractMetric implements MetricInterface
+abstract class AbstractMetric implements MetricInterface, \JsonSerializable
 {
     private const DEFAULT_TYPE = 'gauge';
 
     private string $name;
     private int $timestamp;
-    private ?array $attributes;
+    private ?array $attributes = null;
+
+    public function jsonSerialize(): array
+    {
+        $data = [
+            'name' => $this->getName(),
+            'type' => $this->getType(),
+            'timestamp' => $this->getTimestamp(),
+        ];
+        if (null !== $this->attributes) {
+            $data['attributes'] = (object) $this->attributes;
+        }
+
+        return $data;
+    }
 
     public function getName(): string
     {
@@ -42,11 +57,10 @@ abstract class AbstractMetric implements MetricInterface
 
     public function getAttributes(): ?array
     {
-        return  $this->attributes;
+        return $this->attributes;
     }
 
     /**
-     * @param string $key
      * @param string|bool|int|float $value
      */
     public function addAttribute(string $key, $value): void

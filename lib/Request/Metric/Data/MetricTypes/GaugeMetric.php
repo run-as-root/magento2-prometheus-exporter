@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 /**
  * @copyright see PROJECT_LICENSE.txt
@@ -15,6 +16,11 @@ class GaugeMetric extends AbstractMetric
     private const METRIC_TYPE = 'gauge';
 
     private float $value;
+
+    public function jsonSerialize(): array
+    {
+        return parent::jsonSerialize() + ['value' => $this->getValue()];
+    }
 
     public function setValue(float $value): void
     {

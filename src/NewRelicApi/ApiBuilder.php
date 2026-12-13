@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace RunAsRoot\PrometheusExporter\NewRelicApi;
 
+use Magento\Framework\ObjectManagerInterface;
 use RunAsRoot\NewRelicApi\Api\AbstractV1Api;
 use RunAsRoot\NewRelicApi\Config\ClientConfig as NewRelicClientConfiguration;
-use Magento\Framework\ObjectManagerInterface;
-use RunAsRoot\PrometheusExporter\Logger\MetricLogger;
 use RunAsRoot\PrometheusExporter\Data\NewRelicConfig;
+use RunAsRoot\PrometheusExporter\Logger\MetricLogger;
 
 class ApiBuilder
 {
@@ -22,8 +22,6 @@ class ApiBuilder
     }
 
     /**
-     * @return AbstractV1Api
-     *
      * @throws \RuntimeException
      */
     public function build(string $class, ?string $scopeCode): AbstractV1Api
@@ -37,13 +35,11 @@ class ApiBuilder
         $config->setApiKey($authKey);
         $config->setIsDebugAllowed($debuggingEnabled);
 
-        $logger = $this->newRelicConfig->isDebugEnabled() ?
-            $this->objectManager->get(MetricLogger::class)
-            : null;
+        $logger = $debuggingEnabled ? $this->objectManager->get(MetricLogger::class) : null;
 
         $client = $this->objectManager->create($class, ['clientConfig' => $config, 'logger' => $logger]);
 
-        if (!($client instanceof $class)) {
+        if (!$client instanceof $class) {
             throw new \RuntimeException("Api client for $class could not be created");
         }
 

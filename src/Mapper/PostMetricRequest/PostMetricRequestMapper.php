@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace RunAsRoot\PrometheusExporter\Mapper\PostMetricRequest;
@@ -25,16 +26,15 @@ class PostMetricRequestMapper
     public function map(array $metrics): MetricPostRequest
     {
         $metricPostRequest = new MetricPostRequest();
+        $instanceName = $this->newRelicConfig->getInstanceName();
 
         foreach ($metrics as $metric) {
             $gaugeMetric = new GaugeMetric();
             $gaugeMetric->setName($metric->getCode());
-            $gaugeMetric->setValue((float)$metric->getValue());
+            $gaugeMetric->setValue((float) $metric->getValue());
             $gaugeMetric->setTimestamp(time());
-            $gaugeMetric->setAttributes(
-                !empty($metric->getLabels()) ? $metric->getLabels() : null
-            );
-            $gaugeMetric->addAttribute(self::INSTANCE_NAME, $this->newRelicConfig->getInstanceName());
+            $gaugeMetric->setAttributes($metric->getLabels());
+            $gaugeMetric->addAttribute(self::INSTANCE_NAME, $instanceName);
 
             $metricPostRequest->addMetric($gaugeMetric);
         }

@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - The Prometheus renderer escapes backslashes and line feeds in HELP text and label values, plus double quotes in labels. This fixes a parse error in the cache flush counter's HELP line. Custom collectors should provide unescaped text.
+- The optional New Relic client now encodes metrics with PHP's JSON support. It works without the Symfony serializer and Doctrine annotations. The cron job handles HTTP failures and invalid JSON.
+
+### Security
+
+- New Relic endpoint overrides must use an absolute HTTPS base URL (#73). The client rejects redirects and omits credentials and payloads from logs. If you use a proxy, point the client directly at its HTTPS endpoint.
 
 ## [4.4.2] - 2026-11-25
 

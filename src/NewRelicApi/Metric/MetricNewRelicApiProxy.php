@@ -1,13 +1,14 @@
 <?php
+
 declare(strict_types=1);
 
 namespace RunAsRoot\PrometheusExporter\NewRelicApi\Metric;
 
 use Magento\Framework\ObjectManagerInterface;
 use RunAsRoot\NewRelicApi\Api\Metric\MetricV1Api;
-use RunAsRoot\NewRelicApi\Exception\ApiException;
 use RunAsRoot\NewRelicApi\Response\Metric\MetricPostResponse;
 use RunAsRoot\PrometheusExporter\Api\Data\MetricInterface;
+use RunAsRoot\PrometheusExporter\Exception\PostMetricException;
 use RunAsRoot\PrometheusExporter\NewRelicApi\ApiBuilder;
 
 class MetricNewRelicApiProxy implements MetricNewRelicApiInterface
@@ -23,7 +24,8 @@ class MetricNewRelicApiProxy implements MetricNewRelicApiInterface
 
     /**
      * @param MetricInterface[] $metrics
-     * @throws ApiException
+     *
+     * @throws PostMetricException
      */
     public function post(array $metrics): MetricPostResponse
     {

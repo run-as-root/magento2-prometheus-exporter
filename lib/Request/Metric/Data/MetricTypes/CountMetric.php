@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 /**
  * @copyright see PROJECT_LICENSE.txt
@@ -9,17 +10,18 @@ declare(strict_types=1);
 namespace RunAsRoot\NewRelicApi\Request\Metric\Data\MetricTypes;
 
 use RunAsRoot\NewRelicApi\Request\Metric\Data\AbstractMetric;
-use Symfony\Component\Serializer\Annotation\SerializedName;
 
 class CountMetric extends AbstractMetric
 {
     private const METRIC_TYPE = 'count';
 
-    /**
-     * @SerializedName ("interval.ms")
-     */
     private int $intervalMs;
     private float $value;
+
+    public function jsonSerialize(): array
+    {
+        return parent::jsonSerialize() + ['value' => $this->getValue(), 'interval.ms' => $this->getIntervalMs()];
+    }
 
     public function getIntervalMs(): int
     {
