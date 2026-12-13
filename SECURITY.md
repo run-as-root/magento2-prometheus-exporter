@@ -1,21 +1,5 @@
-# Security Policy
+# Reporting a vulnerability
 
-## Supported Versions
+Please [report a vulnerability privately on GitHub](https://github.com/run-as-root/magento2-prometheus-exporter/security/advisories/new). Avoid posting sensitive details in public issues or pull requests.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Include the exporter, Magento and PHP versions, the expected and observed behavior, and the steps needed to reproduce the problem. Remove tokens, customer data and production URLs from logs, configuration and example responses.
