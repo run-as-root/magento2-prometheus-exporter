@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
-- `CronJobCountAggregator`: a `job_code`/`status` pair that no longer has rows in `cron_schedule` kept its last count, because the aggregator only wrote the pairs its `GROUP BY` returned. A job that had finished still showed as `running`, and a failed run removed by the cron history cleanup still showed as `error`, so alerts on `magento_cronjob_count_total` never cleared. Those series are now set back to `0`, as the order and product type aggregators already do. Series that are already `0` are not written again.
+- `magento_cronjob_count_total` now resets a job's status count to zero when its last matching row leaves `cron_schedule`. This clears stale `running` and `error` alerts. If a write fails, the collector attempts the remaining updates and resets before reporting failure.
 
 ### Upgrade notes
 

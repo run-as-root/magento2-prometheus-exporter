@@ -10,15 +10,13 @@ use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\ObjectManager;
 use RunAsRoot\PrometheusExporter\Api\MetricAggregatorInterface;
 use RunAsRoot\PrometheusExporter\Api\MetricRepositoryInterface;
-use RunAsRoot\PrometheusExporter\Service\UpdateMetricService;
 use RunAsRoot\PrometheusExporter\Service\UpdateMetricServiceInterface;
-use Zend_Db_Statement_Exception;
 
 class CronJobCountAggregator implements MetricAggregatorInterface
 {
     private const METRIC_CODE = 'magento_cronjob_count_total';
 
-    private UpdateMetricService $updateMetricService;
+    private UpdateMetricServiceInterface $updateMetricService;
     private CollectionFactory $cronCollectionFactory;
     private MetricRepositoryInterface $metricRepository;
     private SearchCriteriaBuilder $searchCriteriaBuilder;
@@ -29,9 +27,9 @@ class CronJobCountAggregator implements MetricAggregatorInterface
         ?MetricRepositoryInterface $metricRepository = null,
         ?SearchCriteriaBuilder $searchCriteriaBuilder = null
     ) {
-        $this->updateMetricService   = $updateMetricService;
+        $this->updateMetricService = $updateMetricService;
         $this->cronCollectionFactory = $cronCollectionFactory;
-        $this->metricRepository      = $metricRepository
+        $this->metricRepository = $metricRepository
             ?? ObjectManager::getInstance()->get(MetricRepositoryInterface::class);
         $this->searchCriteriaBuilder = $searchCriteriaBuilder
             ?? ObjectManager::getInstance()->get(SearchCriteriaBuilder::class);
@@ -57,49 +55,58 @@ class CronJobCountAggregator implements MetricAggregatorInterface
         /** @var Collection $collection */
         $collection = $this->cronCollectionFactory->create();
         $select = $collection->removeAllFieldsFromSelect()
-                             ->addFieldToSelect([ 'status', 'job_code' ])
-                             ->addExpressionFieldToSelect('count', 'COUNT(job_code)', [ 'job_code', 'status' ])
+                             ->addFieldToSelect(['status', 'job_code'])
+                             ->addExpressionFieldToSelect('count', 'COUNT(job_code)', ['job_code', 'status'])
                              ->getSelect()
-                             ->group([ 'job_code', 'status' ]);
+                             ->group(['job_code', 'status']);
 
         $reportedSeries = [];
+        $updatesSucceeded = true;
 
         try {
             foreach ($collection->getConnection()->query($select)->fetchAll() as $item) {
                 $labels = [
-                    'status'   => $item['status'],
+                    'status' => $item['status'],
                     'job_code' => $item['job_code'],
                 ];
 
-                $this->updateMetricService->update($this->getCode(), (string)$item['count'], $labels);
+                // A failed write does not mean the series disappeared from the schedule.
                 $reportedSeries[json_encode($labels)] = true;
+                if (!$this->updateMetricService->update(self::METRIC_CODE, (string) $item['count'], $labels)) {
+                    $updatesSucceeded = false;
+                }
             }
-        } catch (Zend_Db_Statement_Exception $e) {
+        } catch (\Zend_Db_Statement_Exception $e) {
             // @todo Log this exception
             return false;
         }
 
-        $this->resetVanishedSeries($reportedSeries);
+        $resetsSucceeded = $this->resetVanishedSeries($reportedSeries);
 
-        return true;
+        return $updatesSucceeded && $resetsSucceeded;
     }
 
     /**
      * The GROUP BY only returns pairs that still have rows in cron_schedule, so a pair that is gone (a job that
      * stopped running, a failed run removed by the history cleanup) would otherwise keep its last count forever.
      */
-    private function resetVanishedSeries(array $reportedSeries): void
+    private function resetVanishedSeries(array $reportedSeries): bool
     {
         $searchCriteria = $this->searchCriteriaBuilder->addFilter('code', self::METRIC_CODE)->create();
+        $resetsSucceeded = true;
 
         foreach ($this->metricRepository->getList($searchCriteria)->getItems() as $metric) {
             $labels = $metric->getLabels();
 
-            if ($metric->getValue() === '0' || isset($reportedSeries[json_encode($labels)])) {
+            if ('0' === $metric->getValue() || isset($reportedSeries[json_encode($labels)])) {
                 continue;
             }
 
-            $this->updateMetricService->update(self::METRIC_CODE, '0', $labels);
+            if (!$this->updateMetricService->update(self::METRIC_CODE, '0', $labels)) {
+                $resetsSucceeded = false;
+            }
         }
+
+        return $resetsSucceeded;
     }
 }
