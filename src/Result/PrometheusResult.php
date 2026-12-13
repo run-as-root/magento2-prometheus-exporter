@@ -14,10 +14,12 @@ use RunAsRoot\PrometheusExporter\Api\Data\MetricInterface;
 use RunAsRoot\PrometheusExporter\Api\MetricRepositoryInterface;
 use RunAsRoot\PrometheusExporter\Data\Config;
 use RunAsRoot\PrometheusExporter\Metric\MetricAggregatorPool;
-use function in_array;
 
 class PrometheusResult extends Raw
 {
+    private const HELP_ESCAPES = ['\\' => '\\\\', "\n" => '\n'];
+    private const LABEL_ESCAPES = self::HELP_ESCAPES + ['"' => '\"'];
+
     private $metricRepository;
     private $searchCriteriaBuilder;
     private $metricAggregatorPool;
@@ -57,58 +59,40 @@ class PrometheusResult extends Raw
     {
         $searchCriteria = $this->searchCriteriaBuilder->create();
         $searchCriteria->setSortOrders([
-            $this->sortOrderBuilder->setField('code')->setDirection(SortOrder::SORT_ASC)->create()
+            $this->sortOrderBuilder->setField('code')->setDirection(SortOrder::SORT_ASC)->create(),
         ]);
 
         /** @var MetricInterface[] $metrics */
         $metrics = $this->metricRepository->getList($searchCriteria)->getItems();
 
-        $output         = '';
+        $output = '';
         $enabledMetrics = $this->config->getMetricsStatus();
-        $addedMetaData  = [];
+        $metadataWritten = [];
 
         foreach ($metrics as $metric) {
-            if (!in_array($metric->getCode(), $enabledMetrics, true)) {
-                continue;
-            }
-
             $code = $metric->getCode();
-
-            $metricAggregator = $this->metricAggregatorPool->getByCode($code);
-
-            if ($metricAggregator === null) {
-                // @todo log missing metric aggregator or code mismatch
+            if (!\in_array($code, $enabledMetrics, true)) {
                 continue;
             }
 
-            $help  = $metricAggregator->getHelp();
-            $type  = $metricAggregator->getType();
-            $value = $metric->getValue();
+            if (!isset($metadataWritten[$code])) {
+                $aggregator = $this->metricAggregatorPool->getByCode($code);
+                if (null === $aggregator) {
+                    continue;
+                }
 
-            $labels = $metric->getLabels();
-            $label  = '';
-
-            foreach ($labels as $labelName => $labelValue) {
-                $label .= sprintf('%s="%s",', $labelName, $labelValue);
+                $help = strtr($aggregator->getHelp(), self::HELP_ESCAPES);
+                $type = $aggregator->getType();
+                $output .= "# HELP $code $help\n# TYPE $code $type\n";
+                $metadataWritten[$code] = true;
             }
 
-            $label = trim($label, ',');
-
-            $help = "# HELP $code $help\n";
-
-            if (!in_array($help, $addedMetaData, true)) {
-                $output          .= $help;
-                $addedMetaData[] = $help;
+            $labels = [];
+            foreach ($metric->getLabels() as $name => $value) {
+                $labels[] = \sprintf('%s="%s"', $name, strtr((string) $value, self::LABEL_ESCAPES));
             }
 
-            $type = "# TYPE $code $type\n";
-
-            if (!in_array($type, $addedMetaData, true)) {
-                $output          .= $type;
-                $addedMetaData[] = $type;
-            }
-
-            $output .= sprintf('%s{%s} %s', $code, $label, $value) . "\n";
+            $output .= \sprintf("%s{%s} %s\n", $code, implode(',', $labels), $metric->getValue());
         }
 
         return $output;
