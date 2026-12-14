@@ -12,7 +12,7 @@
 
 Track indexer backlogs, cron failures and orders by store in Prometheus. Magento cron collects the data in the background. Each request to `/metrics` reads the last saved values, so scraping more often doesn't repeat the order queries.
 
-[Install](#installation) · [Configure Prometheus](#prometheus-setup) · [Metric reference](docs/metrics/available-metrics.md) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
+[Install](#installation) · [Configure Prometheus](#prometheus-setup) · [Screenshots](#screenshots) · [Metric reference](docs/metrics/available-metrics.md) · [Troubleshooting](#troubleshooting) · [Changelog](CHANGELOG.md)
 
 ## Installation
 
@@ -68,6 +68,27 @@ Run `promtool check config prometheus.yml` before reloading Prometheus. Check th
 | How many orders are processing in each store? | `sum by (instance, store_code) (magento_orders_count_total{job="magento", state="processing"})` |
 
 A successful scrape proves that the endpoint responded. Check Magento cron separately if the values stop changing.
+
+## Screenshots
+
+<details open>
+<summary>View the token setup, the scrape target and order states in Prometheus</summary>
+
+### Token in Magento Admin
+
+![Prometheus Metric Configuration in Magento Admin with the metric selection, token authorization enabled, a saved token and the Generate button](docs/images/admin-configuration.png)
+
+### Scrape target
+
+![Prometheus target health page showing the magento job’s /metrics endpoint as up](docs/images/prometheus-target-up.png)
+
+### Orders by state
+
+![Prometheus graph of sum by (state) (magento_orders_count_total): new orders drop in steps while processing and complete orders rise](docs/images/prometheus-orders-by-state.png)
+
+</details>
+
+The screenshots show Magento Open Source 2.4.9 and Prometheus 3.5 with synthetic demo orders. The graph covers five minutes in which demo orders were invoiced, shipped or canceled in batches, with the order collector forced after each batch.
 
 ## Collection and CLI
 
