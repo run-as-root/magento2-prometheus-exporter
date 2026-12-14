@@ -7,9 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-14
+
 ### Fixed
 
-- `magento_cronjob_count_total` now resets a job's status count to zero when its last matching row leaves `cron_schedule`. This clears stale `running` and `error` alerts. If a write fails, the collector attempts the remaining updates and resets before reporting failure.
+- `magento_cronjob_count_total` now resets a job's status count to zero when its last matching row leaves `cron_schedule`. This clears stale `running` and `error` alerts. If a write fails, the collector attempts the remaining updates and resets before reporting failure. Thanks to East Agile Tracker (#72).
 - The Prometheus renderer escapes backslashes and line feeds in HELP text and label values, plus double quotes in labels. This fixes a parse error in the cache flush counter's HELP line. Custom collectors should provide unescaped text.
 - The optional New Relic client now encodes metrics with PHP's JSON support. It works without the Symfony serializer and Doctrine annotations. The cron job handles HTTP failures and invalid JSON.
 
